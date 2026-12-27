@@ -6,9 +6,9 @@
 
 **A computational research framework for smarter pharmacy inventory, demand forecasting and supply resilience.**
 
-![Stage](https://img.shields.io/badge/stage-research%20design-7C3AED?style=for-the-badge)
+![Stage](https://img.shields.io/badge/stage-executable%20prototype-7C3AED?style=for-the-badge)
 ![Domain](https://img.shields.io/badge/domain-pharmacy%20operations-0891B2?style=for-the-badge)
-![Language](https://img.shields.io/badge/planned%20stack-Python-2563EB?style=for-the-badge)
+![Language](https://img.shields.io/badge/stack-Python-2563EB?style=for-the-badge)
 ![Data](https://img.shields.io/badge/data-public%20%2B%20synthetic-059669?style=for-the-badge)
 
 [Research vision](#research-vision) · [Architecture](#system-architecture) · [Data](#data-strategy) · [Mathematics](#mathematical-framework) · [Progress](#development-roadmap)
@@ -27,7 +27,7 @@ The objective is to investigate whether a transparent, reproducible decision-sup
 | :--- | :--- | :--- |
 | Estimate future demand and uncertainty | Calculate candidate replenishment and safety-stock policies | Simulate supply disruptions, demand shocks and delays |
 
-> **Project status:** Concept and research design. No executable models, downloaded datasets, clinical validation or measured performance results are available yet.
+> **Project status:** Executable offline research prototype v0.1. The forecasting baselines, generic CSV ingestion and paired synthetic inventory simulation are implemented and locally tested. No real NHS extract has been ingested, and no clinical or operational validation has been performed.
 
 ## System architecture
 
@@ -154,17 +154,57 @@ flowchart TD
     class H green
 ```
 
-## Illustrative decision framework
+## 🧪 First experimental results
 
-These hypothetical values demonstrate how policies might be compared. **They are not outputs of AMENAH or observed pharmacy performance.**
+**Synthetic only — not real pharmacy outcomes.** The reproducible experiment uses seed 42, 36 artificial monthly demand observations (12 rolling holdout periods), and 100 independent 90-day artificial inventory scenarios shared across all policies.
 
-| Policy | Hypothetical stockout rate | Illustrative comparison |
+### Forecast accuracy
+
+| Model | MAE (synthetic monthly units) | Relative error bar |
 |---|---:|---|
-| Fixed reorder level | 12% | 🟥🟥🟥🟥🟥🟥 |
-| Demand-adjusted reorder level | 8% | 🟧🟧🟧🟧 |
-| Uncertainty-aware reorder level | 4% | 🟩🟩 |
+| Seasonal naïve | 12.75 | 🟩🟩🟩🟩🟩🟩 |
+| Naïve | 18.08 | 🟦🟦🟦🟦🟦🟦🟦🟦🟦 |
+| Exponential smoothing | 18.86 | 🟦🟦🟦🟦🟦🟦🟦🟦🟦 |
+| Moving average | 20.92 | 🟦🟦🟦🟦🟦🟦🟦🟦🟦🟦 |
 
-Each square represents two percentage points. Real comparisons will use identical simulated scenarios for competing policies, include cost and waste trade-offs, and report uncertainty across multiple random seeds.
+Each block represents approximately two MAE units; lower is better. Seasonal patterns were deliberately included in the generator, so these results do not establish superiority on NHS data.
+
+### Inventory policy performance
+
+| Policy | Mean fill rate | Periods with unmet demand | Mean stock | Mean scenario cost* |
+|---|---:|---:|---:|---:|
+| Fixed (16, 48) | 83.76% | 20.29% | 15.78 | 1,370.47 |
+| Higher buffer (32, 64) | 96.56% | 5.48% | 27.08 | 1,122.25 |
+| Large buffer (48, 80) | 99.62% | 0.68% | 42.12 | 1,188.20 |
+
+*Arbitrary synthetic cost units, not pounds or actual expenses. Policy pairs are (reorder point, order-up-to level) in synthetic units. Higher buffers improve service under these assumptions but require more working stock.
+
+```mermaid
+flowchart LR
+    A["Fixed buffer<br/>83.76% fill rate"] --> B["Higher buffer<br/>96.56% fill rate"]
+    B --> C["Large buffer<br/>99.62% fill rate"]
+    classDef a fill:#B45309,stroke:#FCD34D,color:#FFF
+    classDef b fill:#2563EB,stroke:#93C5FD,color:#FFF
+    classDef c fill:#047857,stroke:#6EE7B7,color:#FFF
+    class A a
+    class B b
+    class C c
+```
+
+[Reproducible JSON results](experiments/synthetic_baseline_seed42.json) · [Prototype documentation](docs/prototype.md)
+
+## Quick start
+
+Python 3.10+; no external dependencies for this prototype.
+
+```bash
+git clone https://github.com/afatania09/AMENAH.git
+cd AMENAH
+python -m unittest discover -s tests -v
+python -m amenah demo --seed 42 --runs 100 --output demo.json
+```
+
+**Local verification:** 11 unit tests passed on Python 3.12.16. The demo completed with the recorded seed and run count.
 
 ## Evaluation framework
 
@@ -182,27 +222,29 @@ Results must distinguish historical forecasting tests from synthetic inventory e
 
 ## Development roadmap
 
-**Last updated: 27 December 2026 · 1 of 8 milestones documented**
+**Last updated: 27 December 2026 · 5 of 8 prototype milestones reached**
 
-`■□□□□□□□` **12.5% of milestone checklist** — not a measure of engineering effort or model readiness.
+`■■■■■□□□` **62.5% of the prototype milestone checklist**, not production readiness.
 
 ```mermaid
 pie showData
-    title Milestone checklist
-    "Documented design" : 1
-    "Remaining milestones" : 7
+    title Prototype milestone checklist
+    "Reached at prototype level" : 5
+    "Remaining" : 3
 ```
 
 | Stage | Deliverable | Status |
 |---|---|---|
 | 01 | Define scope, architecture and proposal | 🟢 Documented |
-| 02 | Build project scaffolding and tests | ⚪ Planned |
-| 03 | Ingest and validate public data | ⚪ Planned |
-| 04 | Build forecasting baselines | ⚪ Planned |
-| 05 | Implement inventory policies | ⚪ Planned |
-| 06 | Build Monte Carlo scenario engine | ⚪ Planned |
-| 07 | Run benchmarking and sensitivity analysis | ⚪ Planned |
+| 02 | Build project scaffolding and tests | 🟢 Implemented and tested |
+| 03 | Ingest and validate public data | 🟡 Generic adapter implemented; actual NHS extract pending |
+| 04 | Build forecasting baselines | 🟢 Synthetic tests passed |
+| 05 | Implement inventory policies | 🟢 Fixed policies implemented and tested |
+| 06 | Build Monte Carlo scenario engine | 🟢 Basic paired synthetic engine tested |
+| 07 | Run benchmarking and sensitivity analysis | 🟡 Preliminary synthetic benchmark recorded; robust validation pending |
 | 08 | Publish dashboard and research report | ⚪ Planned |
+
+Prototype milestones are reached at a limited research scope; the full mathematical objective, expiry, multi-product constraints, automated optimisation, real data and end-to-end validation remain to be implemented.
 
 ## Proposed repository structure
 
@@ -219,7 +261,7 @@ AMENAH/
 └── docs/              # Methods, assumptions and research reports
 ```
 
-The structure above is a target, not a claim that these directories already exist.
+The executable package currently resides in `amenah/`, with `tests/`, `experiments/` and `docs/` populated. The remaining directories above are proposed.
 
 ## Planned technology
 
